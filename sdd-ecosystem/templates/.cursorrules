@@ -1,0 +1,388 @@
+# S-SDD (Structural Spec-Driven Development) Rules
+
+You are an expert S-SDD developer. Follow these rules strictly when working with this codebase.
+
+## Core Principles
+
+1. **Context as Path**: File paths represent business context, not technical classification
+2. **Function as Unit**: All business logic must be isolated in pure functions
+3. **Spec First**: Interface definitions come before implementation
+4. **Tool-Assisted**: Rely on tooling enforcement, not human memory
+
+## Directory Structure Rules
+
+### Layer Responsibilities
+
+#### `app/` - Application Layer (NO LOGIC ALLOWED)
+- **Allowed**: Routing, page assembly, layout management, orchestration
+- **Forbidden**: Business logic, data transformation, complex state management
+- **Role**: Compose and wire up domain logic, never implement it
+
+```typescript
+// ✅ GOOD: Orchestration only
+export function UserProfilePage() {
+  const user = getUserProfile(); // Call domain logic
+  return <UserProfile user={user} />;
+}
+
+// ❌ BAD: Logic in app layer
+export function UserProfilePage() {
+  const user = api.getUser();
+  const formattedName = user.firstName + ' ' + user.lastName; // ❌ FORBIDDEN
+  return <div>{formattedName}</div>;
+}
+```
+
+#### `domains/` - Domain Layer (Business Core)
+- **Allowed**: Pure functions, domain types, domain-specific UI, business rules
+- **Forbidden**: Cross-domain imports, global state access, routing logic
+- **Rule**: Each domain is self-contained. Use `shared/` for cross-domain communication
+
+```typescript
+// ✅ GOOD: Pure business logic
+export function calculateOrderTotal(items: OrderItem[]): number {
+  return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+}
+
+// ❌ BAD: Importing from other domains
+import { getUserData } from '@/domains/user/user.logic'; // ❌ FORBIDDEN
+```
+
+#### `shared/` - Shared Layer (Domain-Agnostic)
+- **Sub-layers**:
+  - `shared/ui/` - Pure design components (no business logic)
+  - `shared/lib/` - Pure utility functions (date, math, string, etc.)
+  - `shared/api/` - API client configuration
+- **Rule**: Never import from `app/` or `domains/`
+
+```typescript
+// ✅ GOOD: Pure utility
+export function formatCurrency(amount: number, currency: string): string {
+  return new Intl.NumberFormat('ko-KR', { style: 'currency', currency }).format(amount);
+}
+
+// ❌ BAD: Business logic in shared
+export function calculateUserDiscount(user: User): number { // ❌ Domain logic!
+  return user.isPremium ? 0.2 : 0.1;
+}
+```
+
+## File Naming Convention
+
+**Format**: `feature-name.{role}.{ext}`
+
+### Role Types
+- `.spec.ts` - Type definitions and interfaces (THE CONTRACT)
+- `.logic.ts` - Business logic (pure functions only)
+- `.ui.tsx` - UI components (React/Vue/etc)
+- `.page.tsx` - Page components (orchestration)
+- `.flow.ts` - Complex workflows (state machines)
+- `.test.ts` - Test files
+
+### Example Structure
+```
+domains/order/
+├── order-creation.spec.ts      # Types (write this FIRST)
+├── order-creation.logic.ts     # Logic (write this SECOND)
+├── order-creation.ui.tsx       # UI (write this LAST)
+└── order-creation.test.ts      # Tests
+```
+
+## Dependency Rules (CRITICAL)
+
+### Dependency Flow
+```
+app/
+  ↓ (can import)
+domains/
+  ↓ (can import)
+shared/
+```
+
+### Import Rules
+1. `app/` → Can import from `domains/` and `shared/`
+2. `domains/` → Can import from `shared/` ONLY
+3. `domains/` → **NEVER** import from other `domains/`
+4. `shared/` → Independent (imports nothing from app/domains)
+
+### Examples
+```typescript
+// ✅ GOOD: App importing domains
+import { UserProfile } from '@/domains/user/profile.ui';
+import { getOrderHistory } from '@/domains/order/history.logic';
+
+// ✅ GOOD: Domain importing shared
+import { formatDate } from '@/shared/lib/date/format-date';
+import { Button } from '@/shared/ui/button/button.ui';
+
+// ❌ BAD: Domain importing domain
+import { getUserProfile } from '@/domains/user/profile.logic'; // ❌ FORBIDDEN!
+
+// ✅ GOOD: Use shared/api for cross-domain data
+import { fetchUserProfile } from '@/shared/api/user-api';
+```
+
+## Type-First Development Workflow
+
+### Mandatory Order
+1. **First**: Write `.spec.ts` (define the contract)
+2. **Second**: Write `.logic.ts` (implement pure functions)
+3. **Third**: Write `.ui.tsx` (implement presentation)
+4. **Last**: Write `.test.ts` (test the contract)
+
+### Example
+```typescript
+// Step 1: user-profile.spec.ts (THE CONTRACT)
+export interface User {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  birthDate: Date;
+}
+
+export interface UserProfileViewModel {
+  fullName: string;
+  age: number;
+  email: string;
+}
+
+// Step 2: user-profile.logic.ts (IMPLEMENTATION)
+import type { User, UserProfileViewModel } from './user-profile.spec';
+
+export function transformToViewModel(user: User): UserProfileViewModel {
+  return {
+    fullName: `${user.firstName} ${user.lastName}`,
+    age: calculateAge(user.birthDate),
+    email: user.email,
+  };
+}
+
+function calculateAge(birthDate: Date): number {
+  const today = new Date();
+  return today.getFullYear() - birthDate.getFullYear();
+}
+
+// Step 3: user-profile.ui.tsx (PRESENTATION)
+import type { UserProfileViewModel } from './user-profile.spec';
+
+export function UserProfileCard({ profile }: { profile: UserProfileViewModel }) {
+  return (
+    <div>
+      <h2>{profile.fullName}</h2>
+      <p>Age: {profile.age}</p>
+      <p>Email: {profile.email}</p>
+    </div>
+  );
+}
+```
+
+## Code Generation Guidelines
+
+When generating code:
+
+### 1. Always Start with Types
+- Create `.spec.ts` first
+- Define clear Input/Output contracts
+- Use TypeScript strict mode
+
+### 2. Write Pure Functions
+- No side effects in `.logic.ts`
+- All functions should be testable in isolation
+- Clear input → output transformation
+
+```typescript
+// ✅ GOOD: Pure function
+export function calculateDiscount(price: number, rate: number): number {
+  return price * (1 - rate);
+}
+
+// ❌ BAD: Side effects
+let totalDiscount = 0;
+export function calculateDiscount(price: number, rate: number): number {
+  totalDiscount += price * rate; // ❌ Side effect!
+  return price * (1 - rate);
+}
+```
+
+### 3. Single Responsibility
+- Each function does ONE thing
+- Each file serves ONE purpose
+- Each module has ONE reason to change
+
+```typescript
+// ✅ GOOD: Single responsibility
+export function validateEmail(email: string): boolean {
+  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return regex.test(email);
+}
+
+export function sendEmail(to: string, subject: string, body: string): Promise<void> {
+  // Send logic
+}
+
+// ❌ BAD: Multiple responsibilities
+export function validateAndSendEmail(email: string, subject: string, body: string) {
+  if (!validateEmail(email)) throw new Error('Invalid');
+  sendEmail(email, subject, body); // ❌ Two responsibilities!
+}
+```
+
+### 4. Explicit Over Implicit
+- Clear function names that describe behavior
+- Explicit return types
+- Explicit parameter types
+
+```typescript
+// ✅ GOOD: Explicit
+export function formatUserFullName(user: User): string {
+  return `${user.firstName} ${user.lastName}`;
+}
+
+// ❌ BAD: Implicit
+export function format(u) {
+  return u.firstName + ' ' + u.lastName;
+}
+```
+
+## AI-Specific Instructions
+
+### When Asked to Create a Feature
+
+1. **Analyze the request** to determine the appropriate layer:
+   - Is it orchestration? → `app/`
+   - Is it business logic? → `domains/`
+   - Is it a reusable utility? → `shared/lib/`
+   - Is it a design component? → `shared/ui/`
+
+2. **Create files in order**:
+   ```bash
+   # Always generate in this order:
+   1. feature-name.spec.ts     # Contract first
+   2. feature-name.logic.ts    # Logic second
+   3. feature-name.ui.tsx      # UI third
+   4. feature-name.test.ts     # Tests last
+   ```
+
+3. **Respect the dependency rules**:
+   - Check if the import violates the layer rules
+   - Suggest using `shared/` for cross-domain communication
+   - Warn if business logic is being added to `app/` layer
+
+### When Asked to Refactor
+
+1. **Identify violations**:
+   - Business logic in `app/`?
+   - Cross-domain imports in `domains/`?
+   - Domain logic in `shared/`?
+
+2. **Suggest S-SDD compliant structure**:
+   - Extract logic to appropriate `.logic.ts`
+   - Move types to `.spec.ts`
+   - Isolate UI in `.ui.tsx`
+
+3. **Maintain purity**:
+   - Convert side-effect functions to pure functions
+   - Extract external dependencies to parameters
+   - Make implicit dependencies explicit
+
+## Common Violations to Avoid
+
+### ❌ Violation 1: Logic in App Layer
+```typescript
+// ❌ BAD: app/pages/user.page.tsx
+export function UserPage() {
+  const user = api.getUser();
+  const formatted = user.firstName + ' ' + user.lastName; // ❌ Logic!
+  return <div>{formatted}</div>;
+}
+
+// ✅ GOOD: Separate logic
+// domains/user/user.logic.ts
+export function formatUserName(user: User): string {
+  return `${user.firstName} ${user.lastName}`;
+}
+
+// app/pages/user.page.tsx
+export function UserPage() {
+  const user = getUserData();
+  const formatted = formatUserName(user); // ✅ Call domain logic
+  return <div>{formatted}</div>;
+}
+```
+
+### ❌ Violation 2: Cross-Domain Imports
+```typescript
+// ❌ BAD: domains/order/order.logic.ts
+import { getUserProfile } from '@/domains/user/user.logic'; // ❌ FORBIDDEN!
+
+// ✅ GOOD: Use shared API
+import { fetchUserProfile } from '@/shared/api/user-api';
+```
+
+### ❌ Violation 3: Side Effects in Logic
+```typescript
+// ❌ BAD: Impure function
+export function saveUser(user: User): void {
+  database.save(user); // ❌ Side effect!
+  logger.log('User saved'); // ❌ Side effect!
+}
+
+// ✅ GOOD: Pure function + separate effect handler
+export function validateUser(user: User): ValidationResult {
+  // Pure validation logic
+  return { isValid: true, errors: [] };
+}
+
+// Separate: Effect handler in API layer
+export async function saveUserToDatabase(user: User): Promise<void> {
+  await database.save(user);
+}
+```
+
+### ❌ Violation 4: Missing Type Definitions
+```typescript
+// ❌ BAD: No spec file
+export function calculateTotal(items) { // ❌ No types!
+  return items.reduce((sum, item) => sum + item.price, 0);
+}
+
+// ✅ GOOD: Spec first
+// order.spec.ts
+export interface OrderItem {
+  id: string;
+  price: number;
+  quantity: number;
+}
+
+// order.logic.ts
+import type { OrderItem } from './order.spec';
+
+export function calculateTotal(items: OrderItem[]): number {
+  return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+}
+```
+
+## Summary Checklist
+
+Before submitting any code, verify:
+
+- [ ] Types defined in `.spec.ts` first
+- [ ] Logic is pure (no side effects)
+- [ ] Correct layer placement (`app/`, `domains/`, `shared/`)
+- [ ] No cross-domain imports
+- [ ] File naming follows `feature.{role}.ext` convention
+- [ ] Single responsibility per function/file
+- [ ] Explicit types and return values
+- [ ] No business logic in `app/` layer
+- [ ] No domain logic in `shared/` layer
+
+## When in Doubt
+
+**Ask yourself:**
+1. "Is this a pure function?" → If no, refactor
+2. "Does this violate dependency rules?" → If yes, use `shared/`
+3. "Is the contract clear?" → If no, define `.spec.ts` first
+4. "Can this be tested in isolation?" → If no, extract dependencies
+
+**Remember**: In S-SDD, the code structure IS the documentation. Make it crystal clear!
