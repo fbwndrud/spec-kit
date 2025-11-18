@@ -251,6 +251,25 @@ Additional commands for enhanced quality and validation:
 | `/speckit.analyze`   | Cross-artifact consistency & coverage analysis (run after `/speckit.tasks`, before `/speckit.implement`) |
 | `/speckit.checklist` | Generate custom quality checklists that validate requirements completeness, clarity, and consistency (like "unit tests for English") |
 
+#### SDD (Spec-Driven Development) Commands
+
+Commands for enforcing strict separation of concerns through a 4-file architecture pattern:
+
+| Command                    | Description                                                           |
+|----------------------------|-----------------------------------------------------------------------|
+| `/sdd.init-interactive`    | Initialize SDD project through interactive Q&A (generates 4-file structure per feature) |
+| `/sdd.init-from-doc`       | Initialize SDD project from requirements document (auto-extracts features) |
+| `/sdd.generate [feature]`  | Generate a new feature with 4-file structure (spec, logic, ui, page) |
+| `/sdd.analyze [feature]`   | Analyze code for SDD compliance and detect violations                |
+
+**SDD Architecture Pattern:**
+- `.spec.ts` - TypeScript interfaces ONLY (no implementation)
+- `.logic.ts` - Pure business logic functions (no UI imports)
+- `.ui.tsx` - React components ONLY (no business logic)
+- `.page.tsx` - Orchestration layer (connects UI + logic)
+
+**Learn more:** See [SDD.md](./SDD.md) for detailed documentation, examples, and best practices.
+
 ### Environment Variables
 
 | Variable         | Description                                                                                    |
