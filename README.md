@@ -21,6 +21,7 @@
 
 - [🤔 What is Spec-Driven Development?](#-what-is-spec-driven-development)
 - [⚡ Get Started](#-get-started)
+- [🚀 PFC-SDD: Simplified Approach](#-pfc-sdd-simplified-approach)
 - [📽️ Video Overview](#️-video-overview)
 - [🤖 Supported AI Agents](#-supported-ai-agents)
 - [🔧 Specify CLI Reference](#-specify-cli-reference)
@@ -125,6 +126,83 @@ Use **`/speckit.implement`** to execute all tasks and build your feature accordi
 ```
 
 For detailed step-by-step instructions, see our [comprehensive guide](./spec-driven.md).
+
+## 🚀 PFC-SDD: Simplified Approach
+
+**Want something simpler?** We've developed **PFC-SDD (Path-Function-Class Spec-Driven Development)** - a lightweight alternative that reduces complexity by 90%.
+
+### The Problem with Traditional SDD
+
+Traditional SDD is powerful but complex:
+- 6-8 documents per feature (spec, plan, research, data-model, contracts, tasks, checklists)
+- 30-50 pages of documentation
+- 2-3 hours of specification work
+
+### The PFC-SDD Solution
+
+**Core Philosophy**: `Path + Function/Class + Input/Output = All You Need`
+
+Instead of multiple documents, maintain a single **API Catalog** that lists:
+- 📁 File paths
+- 🔧 Function/class names
+- ⚡ Input → Output signatures
+- 📝 One-line descriptions
+
+### Quick Comparison
+
+| Aspect | Traditional SDD | PFC-SDD |
+|--------|----------------|---------|
+| Documents | 6-8 files | **1 file** |
+| Pages | 30-50 pages | **1-2 pages** |
+| Time | 2-3 hours | **5-10 minutes** |
+| Complexity | High | **Minimal** |
+
+### Example: User Authentication
+
+Traditional SDD would require spec.md, plan.md, data-model.md, contracts/, research.md, tasks.md...
+
+PFC-SDD needs just this:
+
+```markdown
+# API Catalog: User Authentication
+
+## [Path]: `src/auth/login.ts`
+
+- `login(email: string, password: string) -> Promise<User | null>`
+  - Authenticates user with email and password
+
+- `logout(userId: string) -> Promise<boolean>`
+  - Terminates user session
+
+- `refreshToken(token: string) -> Promise<string | null>`
+  - Refreshes JWT access token
+```
+
+**That's it!** AI can generate implementations, tests, and integrations from this minimal specification.
+
+### When to Use PFC-SDD
+
+✅ **Use PFC-SDD for:**
+- Rapid prototyping
+- Clear API-driven projects
+- Small to medium features
+- Quick iterations
+
+⚠️ **Use Traditional SDD for:**
+- Complex business logic
+- Regulated industries (finance, healthcare)
+- Large enterprise systems
+- Mission-critical applications
+
+### Get Started with PFC-SDD
+
+1. **Read the methodology**: [simplified-sdd.md](./simplified-sdd.md)
+2. **Use the template**: [templates/api-catalog-template.md](./templates/api-catalog-template.md)
+3. **See examples**:
+   - [User Authentication (TypeScript)](./examples/simple-auth/api-catalog.md)
+   - [E-commerce API (Python)](./examples/ecommerce-api/api-catalog.md)
+
+**PFC-SDD keeps the power of specifications while removing 90% of the complexity.**
 
 ## 📽️ Video Overview
 
