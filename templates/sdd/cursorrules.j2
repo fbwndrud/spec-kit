@@ -1,0 +1,159 @@
+# SDD Project Rules for AI Assistants
+
+## Project Overview
+
+This project follows **Spec-Driven Development (SDD)** methodology.
+- Framework: {{ context.framework }}
+- Language: {{ context.language }}
+- Styling: {{ context.style }}
+
+## Core Principles
+
+### 1. Separation of Concerns
+
+**MUST follow this structure:**
+- `.spec.ts` - Input/Output interfaces ONLY
+- `.logic.ts` - Pure business logic, NO UI imports
+- `.ui.tsx` - Presentation components, NO business logic
+- `.page.tsx` - Orchestration layer connecting UI and logic
+
+### 2. File Modification Rules
+
+**When editing files:**
+
+1. **`.spec.ts` files:**
+   - Define clear TypeScript interfaces
+   - Include JSDoc documentation
+   - NEVER include implementation
+
+2. **`.logic.ts` files:**
+   - Pure functions only
+   - NO React imports
+   - NO UI component usage
+   - Export testable functions
+   - Use types from `.spec.ts`
+
+3. **`.ui.tsx` files:**
+   - React components only
+   - NO business logic calculations
+   - Receive data via props
+   - Use callbacks for actions
+   - Import types from `.spec.ts`
+
+4. **`.page.tsx` files:**
+   - Import UI from `.ui.tsx`
+   - Import logic from `.logic.ts`
+   - Handle state management
+   - Connect UI callbacks to logic functions
+
+### 3. Code Quality Standards
+
+**Always:**
+- Use TypeScript strict mode
+- Add JSDoc comments
+- Handle errors explicitly
+- Write testable code
+- Follow naming conventions:
+  - Components: PascalCase
+  - Functions: camelCase
+  - Constants: UPPER_SNAKE_CASE
+
+**Never:**
+- Mix UI and logic in same file
+- Use `any` type (use `unknown` if needed)
+- Ignore TypeScript errors
+- Skip error handling
+
+### 4. Project Structure
+
+```
+{{ context.tree.path }}/
+├── [domain]/
+│   ├── [feature]/
+│   │   ├── [component].spec.ts    # Interfaces
+│   │   ├── [component].logic.ts   # Business logic
+│   │   ├── [component].ui.tsx     # UI component
+│   │   └── [component].page.tsx   # Orchestration
+│   └── ...
+└── ...
+```
+
+### 5. Development Workflow
+
+When implementing a new feature:
+
+1. Start with `.spec.ts` - define interfaces
+2. Implement `.logic.ts` - write pure functions
+3. Create `.ui.tsx` - build presentation
+4. Connect in `.page.tsx` - orchestrate
+
+### 6. Testing Guidelines
+
+- Unit test `.logic.ts` functions (pure, easy to test)
+- Component test `.ui.tsx` (snapshot + interaction)
+- Integration test `.page.tsx` (full flow)
+
+### 7. Common Patterns
+
+**Data Fetching:**
+```typescript
+// In .logic.ts
+export async function fetchData(input: DataInput): Promise<DataOutput> {
+  // API calls, data processing
+}
+
+// In .page.tsx
+const handleFetch = async () => {
+  const result = await fetchData(input);
+  setState(result);
+};
+
+// In .ui.tsx
+<DataUI data={data} onFetch={onFetch} />
+```
+
+**Form Handling:**
+```typescript
+// In .logic.ts
+export function validateForm(data: FormInput): ValidationResult {
+  // Validation logic
+}
+
+// In .page.tsx
+const handleSubmit = () => {
+  const validation = validateForm(formData);
+  if (validation.valid) {
+    // Process
+  }
+};
+```
+
+## AI Assistant Guidelines
+
+**When I ask you to:**
+- "Add a feature" → Create all 4 files (.spec, .logic, .ui, .page)
+- "Fix a bug" → Identify which layer and fix in appropriate file
+- "Add validation" → Put it in `.logic.ts`
+- "Style this" → Modify `.ui.tsx` only
+- "Add state" → Modify `.page.tsx` only
+
+**NEVER:**
+- Put business logic in UI components
+- Put React/UI code in logic files
+- Skip creating spec files
+- Merge files together
+
+## Domain Context
+
+{{ context.tree.description }}
+
+Main domains and features:
+{% for child in context.tree.children %}
+- {{ child.name }}: {{ child.description }}
+{% endfor %}
+
+---
+
+**Remember:** Spec-Driven Development means specifications come first,
+and code is structured to match those specifications. Always maintain
+clear separation between interface, logic, presentation, and orchestration.
